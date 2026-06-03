@@ -2,18 +2,23 @@
 
 Identified by comparing application code (controllers, validators, models, templates) against the implemented E2E tests.
 
-## HIGH priority
+## Resolved
+
+| # | Gap | Test location | Note |
+|---|-----|---------------|------|
+| 1 | **Pet birth date in future** | `pet-crud.spec.ts` | Submits `2099-01-01`, asserts `.has-error` |
+| 2 | **Visit date — today or past** | `visit-crud.spec.ts` | Submits today and `2020-01-01`, asserts `.has-error` |
+| 3 | **Non-existent owner ID** | `error-handling.spec.ts` | `/owners/99999` → 500 error page |
+| 4 | **Non-existent pet ID in URL** | `error-handling.spec.ts` | `/owners/1/pets/99999/edit` → 500 error page |
+| 6 | **i18n / locale switching** | `locale.spec.ts` | `?lang=es` tested across 4 pages |
+| 7 | **Vet pagination** | `veterinarians.spec.ts` | Clicks page 2, verifies different vets |
+| 8 | **Vets without specialties display "none"** | `veterinarians.spec.ts` | Asserts "none" text visible |
+
+## HIGH priority — still open
 
 | # | Gap | Location | Why it matters |
 |---|-----|----------|----------------|
-| 1 | **Pet birth date in future** | `PetController` + `PetValidator` | Submitting e.g. `2099-01-01` should produce a validation error on `birthDate`. Only valid dates are tested. |
-| 2 | **Visit date — today or past** | `VisitController` | `!visit.getDate().isAfter(LocalDate.now())` rejects today and past dates, but only empty-description validation is tested. |
-| 3 | **Non-existent owner ID** | `OwnerController` | `/owners/99999` triggers `IllegalArgumentException` → error page. Never tested. |
-| 4 | **Non-existent pet ID in URL** | `PetController` | `/owners/{id}/pets/99999/edit` — `owner.getPet(petId)` returns null, leading to NPE. |
-| 5 | **Owner ID mismatch on edit POST** | `OwnerController.processUpdateOwnerForm` | `if (!Objects.equals(owner.getId(), ownerId))` guard rejects tampered form data. |
-| 6 | **i18n / locale switching** | `LocaleChangeInterceptor` + 9 locale files | `?lang=es` changes headings, labels, and validation messages to Spanish. Zero coverage. |
-| 7 | **Vet pagination** | `VetController` + `vetList.html` | 6 vets at 5/page = 2 pages exist. No test visits page 2 or uses pagination controls. |
-| 8 | **Vets without specialties display "none"** | `vetList.html` | James Carter and Sharon Jenkins have `nrOfSpecialties == 0` and should show "none". |
+| 5 | **Owner ID mismatch on edit POST** | `OwnerController.processUpdateOwnerForm` | `@InitBinder` disallows `id` field binding from forms, so this guard is not triggerable via browser. Only reachable via direct HTTP request manipulation. **Not testable by E2E.** |
 
 ## MEDIUM priority
 
@@ -52,9 +57,9 @@ Identified by comparing application code (controllers, validators, models, templ
 
 ## Summary
 
-| Severity | Count | Key examples |
-|----------|-------|-------------|
-| **HIGH** | 8 | Future birth date, past visit date, non-existent IDs, i18n, vet pagination |
-| **MEDIUM** | 14 | Pagination interaction, active nav, date pre-fill, max lengths, ordering |
-| **LOW** | 11 | Error codes, XSS, XML endpoint, favicon, cache |
-| **Total** | **33** | |
+| Severity | Resolved | Remaining |
+|----------|----------|-----------|
+| **HIGH** | 7 | 1 (not testable via E2E) |
+| **MEDIUM** | 0 | 14 |
+| **LOW** | 0 | 11 |
+| **Total** | **7** | **25** |

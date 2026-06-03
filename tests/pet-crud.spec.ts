@@ -88,6 +88,25 @@ test.describe('Pet CRUD', () => {
     expect(options).toContain('hamster');
   });
 
+  test('add pet with future birth date shows validation error', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Future',
+      lastName: `Date${suffix}`,
+      address: '789 Birch Rd',
+      city: 'Futuretown',
+      telephone: '7778889999',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    await page.goto(`/owners/${ownerId}/pets/new`);
+    await page.fill('#name', `FuturePet${suffix}`);
+    await page.fill('#birthDate', '2099-01-01');
+    await page.selectOption('#type', 'dog');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
   test('edit pet updates name and shows success', async ({ page }) => {
     const suffix = uniqueSuffix();
     await createOwner(page, {

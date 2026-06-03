@@ -36,6 +36,69 @@ test.describe('Visit CRUD', () => {
     await expect(page.locator('table.table-striped').last()).toContainText('Annual checkup');
   });
 
+  async function setDateInput(page: any, dateValue: string) {
+    await page.evaluate((date: string) => {
+      const input = document.getElementById('date') as HTMLInputElement;
+      if (input) {
+        input.removeAttribute('min');
+        input.value = date;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const form = document.querySelector('form');
+      if (form) form.setAttribute('novalidate', 'true');
+    }, dateValue);
+  }
+
+  test('add visit with today date shows validation error', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Today',
+      lastName: `Visit${suffix}`,
+      address: '111 Today St',
+      city: 'Todayville',
+      telephone: '1010101010',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    await addPet(page, ownerId, {
+      name: `TodayPet${suffix}`,
+      birthDate: '2018-06-15',
+      type: 'cat',
+    });
+
+    await page.click('a:has-text("Add Visit")');
+    const today = new Date().toISOString().split('T')[0];
+    await setDateInput(page, today);
+    await page.fill('#description', 'Visit booked for today');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
+  test('add visit with past date shows validation error', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Past',
+      lastName: `Visit${suffix}`,
+      address: '222 Past Ave',
+      city: 'Pastville',
+      telephone: '2020202020',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    await addPet(page, ownerId, {
+      name: `PastPet${suffix}`,
+      birthDate: '2017-03-10',
+      type: 'dog',
+    });
+
+    await page.click('a:has-text("Add Visit")');
+    await setDateInput(page, '2020-01-01');
+    await page.fill('#description', 'Historical visit');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
   test('add visit with empty fields shows validation errors', async ({ page }) => {
     const suffix = uniqueSuffix();
     await createOwner(page, {

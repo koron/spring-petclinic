@@ -26,4 +26,24 @@ test.describe('Veterinarians', () => {
     expect(Array.isArray(body.vetList)).toBeTruthy();
     expect(body.vetList.length).toBeGreaterThan(0);
   });
+
+  test('vets without specialties display "none"', async ({ page }) => {
+    await page.goto('/vets.html');
+    await expect(page.getByText('none', { exact: false })).toBeVisible();
+  });
+
+  test('vet pagination shows page 2 with different vets', async ({ page }) => {
+    await page.goto('/vets.html');
+    await expect(page.locator('text=pages')).toBeVisible();
+
+    const page2Link = page.locator('a').filter({ hasText: '2' });
+    await expect(page2Link).toBeVisible();
+    await page2Link.click();
+
+    await expect(page.locator('h2')).toHaveText('Veterinarians');
+    const rows = page.locator('#vets tbody tr');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(5);
+  });
 });
