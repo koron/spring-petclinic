@@ -47,17 +47,23 @@ test.describe('Owner 検索', () => {
     await page.goto('/owners/find');
     // 空のまま検索 → 全件表示
     await page.getByRole('button', { name: /find owner/i }).click();
+    // ナビゲーション完了を待つ
+    await page.waitForLoadState('domcontentloaded');
     // 複数件の場合はリストページ、1件の場合は詳細ページにリダイレクト
-    const isListPage = page.url().includes('/owners?');
-    const isDetailPage = /\/owners\/\d+/.test(page.url());
+    const url = page.url();
+    const isListPage = url.includes('/owners') && !url.includes('/owners/find');
+    const isDetailPage = /\/owners\/\d+/.test(url);
     expect(isListPage || isDetailPage).toBeTruthy();
   });
 
   test('存在しない姓で検索するとエラーメッセージが出る', async ({ page }) => {
     await page.goto('/owners/find');
-    await page.getByLabel(/last name/i).fill('ZZZNotExistingXXX');
+    // findOwners フォームの label は for 属性なし → name で特定
+    await page.locator('input[name="lastName"]').fill('ZZZNotExistingXXX');
     await page.getByRole('button', { name: /find owner/i }).click();
-    await expect(page.getByText(/not found/i)).toBeVisible();
+    await page.waitForLoadState('domcontentloaded');
+    // messages.properties: notFound=has not been found
+    await expect(page.getByText(/has not been found/i)).toBeVisible();
   });
 
   test('姓の前方一致で絞り込める', async ({ page }) => {
@@ -71,14 +77,15 @@ test.describe('Owner 検索', () => {
     });
 
     await page.goto('/owners/find');
-    await page.getByLabel(/last name/i).fill('Yamamoto');
+    // findOwners フォームの label は for 属性なし → name で特定
+    await page.locator('input[name="lastName"]').fill('Yamamoto');
     await page.getByRole('button', { name: /find owner/i }).click();
 
     // 1件のみなら詳細ページへ、複数ならリストページへ
-    await page.waitForURL(/\/owners/);
+    await page.waitForLoadState('domcontentloaded');
     const url = page.url();
     const onDetail = /\/owners\/\d+/.test(url);
-    const onList = url.includes('/owners?') || url.includes('/owners');
+    const onList = url.includes('/owners') && !url.includes('/owners/find');
     expect(onDetail || onList).toBeTruthy();
   });
 });
