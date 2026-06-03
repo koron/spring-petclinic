@@ -13,6 +13,19 @@ Identified by comparing application code (controllers, validators, models, templ
 | 6 | **i18n / locale switching** | `locale.spec.ts` | `?lang=es` tested across 4 pages |
 | 7 | **Vet pagination** | `veterinarians.spec.ts` | Clicks page 2, verifies different vets |
 | 8 | **Vets without specialties display "none"** | `veterinarians.spec.ts` | Asserts "none" text visible |
+| 9 | **Pagination interaction (owners)** | `owner-find.spec.ts` | Page 2, prev/next, first/last all tested |
+| 10 | **Active nav highlighting** | `navigation.spec.ts` | Home, find owners, vets active class verified |
+| 11 | **Visit default date pre-fill** | `visit-crud.spec.ts` | Input value and `min` attribute read and asserted |
+| 12 | **Success/error message auto-hide** | `owner-crud.spec.ts` | Waits 3.5s, asserts hidden |
+| 13 | **Field max lengths** | `owner-crud.spec.ts` | 31-char firstName submitted, asserts `.has-error` |
+| 14 | **Telephone pattern boundaries** | `owner-crud.spec.ts` | 9-digit and 11-digit inputs, asserts `.has-error` |
+| 15 | **Case-insensitive duplicate pet name** | `pet-crud.spec.ts` | Adds `Max{suffix}`, then tries `max{suffix}`, asserts `.has-error` |
+| 16 | **Edit pet keeping same name** | `pet-crud.spec.ts` | Keeps name unchanged, changes birth date, asserts success |
+| 17 | **Pets listed alphabetically** | `pet-crud.spec.ts` | Adds Apple/Mango/Zebra, verifies order on detail |
+| 18 | **Visits in date order** | `workflows.spec.ts` | Adds two visits, verifies chronological display |
+| 20 | **`min` date attribute on visit input** | `visit-crud.spec.ts` | `getAttribute('min')` read and compared to tomorrow |
+| 21 | **Vet pagination navigation** | `veterinarians.spec.ts` | next/prev navigation tested |
+| 22 | **Create owner with invalid telephone (wrong length)** | `owner-crud.spec.ts` | 9-digit and 11-digit (same test as #14) |
 
 ## HIGH priority — still open
 
@@ -20,24 +33,11 @@ Identified by comparing application code (controllers, validators, models, templ
 |---|-----|----------|----------------|
 | 5 | **Owner ID mismatch on edit POST** | `OwnerController.processUpdateOwnerForm` | `@InitBinder` disallows `id` field binding from forms, so this guard is not triggerable via browser. Only reachable via direct HTTP request manipulation. **Not testable by E2E.** |
 
-## MEDIUM priority
+## MEDIUM priority — still open
 
 | # | Gap | Location | Why it matters |
 |---|-----|----------|----------------|
-| 9 | **Pagination interaction (owners)** | `ownersList.html` | Clicking page 2, Previous, Next, First, Last is never tested. |
-| 10 | **Active nav highlighting** | `layout.html` | `nav-link active` CSS class on the current page's nav item never verified. |
-| 11 | **Visit default date pre-fill** | `Visit()` constructor | `date = LocalDate.now().plusDays(1)` — no test reads the input value. |
-| 12 | **Success/error message auto-hide** | `ownerDetails.html` inline JS | `#success-message` disappears after 3 seconds. Never verified. |
-| 13 | **Field max lengths** | `@Size(max=30)` on firstName/lastName, DB `VARCHAR(30)` on pet name | Boundary tests for 31+ characters missing. |
-| 14 | **Telephone pattern boundaries** | `@Pattern(regexp="\\d{10}")` | 9-digit and 11-digit inputs never tested. Only `"invalid-phone"` (non-numeric) is tested. |
-| 15 | **Case-insensitive duplicate pet name** | `Owner.getPet(String, boolean)` | `equalsIgnoreCase` — "Rex" vs "rex" should fail; never tried. |
-| 16 | **Edit pet keeping same name** | `PetController.processUpdateForm` | Duplicate check excludes current pet by ID, but only name-changed edits are tested. |
-| 17 | **Pets listed alphabetically** | `@OrderBy("name")` on `Owner.pets` | Order on owner detail page never verified. |
-| 18 | **Visits in date order** | `@OrderBy("date ASC")` on `Pet.visits` | Chronological order never verified. |
 | 19 | **Error flash message on validation** | `ownerDetails.html` `.alert-danger` | Error flash text (e.g. "Failed to create owner") never asserted. |
-| 20 | **`min` date attribute on visit input** | `inputField.html` `th:min="${minVisitDate}"` | HTML5 constraint set by VisitController, never verified. |
-| 21 | **Vet pagination navigation** | `vetList.html` | Page 2, first/prev/next/last on vets list entirely untested. |
-| 22 | **Create owner with invalid telephone (wrong length)** | `@Pattern(regexp="\\d{10}")` | Only non-numeric input tested; 9-digit and 11-digit are separate cases. |
 
 ## LOW priority
 
@@ -60,6 +60,6 @@ Identified by comparing application code (controllers, validators, models, templ
 | Severity | Resolved | Remaining |
 |----------|----------|-----------|
 | **HIGH** | 7 | 1 (not testable via E2E) |
-| **MEDIUM** | 0 | 14 |
+| **MEDIUM** | 13 | 1 |
 | **LOW** | 0 | 11 |
-| **Total** | **7** | **25** |
+| **Total** | **20** | **12** |
