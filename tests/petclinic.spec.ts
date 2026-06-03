@@ -237,6 +237,7 @@ test.describe('Owner edit', () => {
     await page.getByRole('button', { name: /update owner/i }).click();
     await page.waitForURL(/\/owners\/\d+/);
     await expect(page.getByText('Osaka')).toBeVisible();
+    await expect(page.locator('#success-message')).toContainText('Owner Values Updated');
   });
 
   test('non-numeric telephone in edit form shows validation error', async ({ page }) => {
