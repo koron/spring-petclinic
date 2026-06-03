@@ -65,15 +65,20 @@ npx playwright show-report
 
 ## 実装上の注意点
 
-**`findOwners.html` のラベルは `for` 属性なし**  
-`<label>` と `<input>` が HTML 的に紐付いていないため、`getByLabel()` は使えない。  
-代わりに `page.locator('input[name="lastName"]')` を使用している。
+> **テストを追加する前に `tests/petclinic.spec.ts` の先頭コメント（PITFALLS セクション）を必ず読むこと。**  
+> コードスニペット付きで以下の注意点が記載されている。
 
 **WebKit でのフォーム送信タイミング**  
-WebKit では `click()` 後のナビゲーション開始が他のブラウザより遅いため、`waitForLoadState('domcontentloaded')` では解決できないケースがある。`Promise.all([page.waitForURL(...), click()])` で click と同時に遷移を待つ方式を採用している。
+フォーム送信後に URL を検証する場合、`waitForLoadState('domcontentloaded')` はすでにロード済みのページに対して即座に解決するため使えない。必ず `Promise.all` で click と URL 変化を同時に待つこと。この問題は `tests/petclinic.spec.ts` 内で複数回再発したため、テストファイル先頭に Bad/Good 例を記載した。
+
+**`findOwners.html` のラベルは `for` 属性なし**  
+`getByLabel()` は使えない。`page.locator('input[name="lastName"]')` を使うこと。
+
+**`min` 属性付き日付 input への過去日付入力**  
+`<input type="date" min="...">` に過去日付を `fill()` するとブラウザが空値として扱う。`evaluate()` で `min` 属性を削除してから値をセットすること。
 
 **エラーメッセージの文言**  
-`messages.properties` の定義に従う。姓が見つからない場合は "has not been found"（`notFound` キー）。
+`messages.properties` の定義に従う。Thymeleaf の `th:text="#{error}"` が実際のエラーテキストを上書きするため、エラー検証は `.has-error` クラスで行うこと。
 
 ---
 

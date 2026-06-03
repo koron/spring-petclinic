@@ -1,5 +1,33 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// =============================================================================
+// PITFALLS — read before adding tests
+// =============================================================================
+//
+// 1. Form submit + URL check: always use Promise.all (webkit timing issue)
+//
+//    BAD  — waitForLoadState resolves immediately if the page is already loaded:
+//      await page.getByRole('button', ...).click();
+//      await page.waitForLoadState('domcontentloaded');  // <-- resolves too early
+//      expect(page.url()).toMatch(...);
+//
+//    GOOD — start waiting before the click fires:
+//      await Promise.all([
+//        page.waitForURL(/pattern-that-excludes-current-url/),
+//        page.getByRole('button', ...).click(),
+//      ]);
+//
+// 2. findOwners form labels: use locator('input[name="lastName"]'), not getByLabel()
+//    The <label> in findOwners.html has no `for` attribute.
+//
+// 3. Date inputs with min attribute: remove min before filling a past date
+//      await page.locator('input[name="date"]').evaluate(
+//        (el, v) => { el.removeAttribute('min'); el.value = v; }, pastDate
+//      );
+//
+// =============================================================================
+
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
