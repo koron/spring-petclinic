@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 
 /** Create a new owner and return the resulting owner-detail URL. */
 async function createOwner(
-  page: import('@playwright/test').Page,
+  page: Page,
   data: { firstName: string; lastName: string; address: string; city: string; telephone: string },
 ) {
   await page.goto('/owners/new');
