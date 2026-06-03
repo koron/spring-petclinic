@@ -32,6 +32,26 @@ test.describe('Veterinarians', () => {
     await expect(page.getByText('none', { exact: false })).toBeVisible();
   });
 
+  test('vet pagination: next and previous navigation', async ({ page }) => {
+    await page.goto('/vets.html');
+
+    const nextLink = page.locator('.fa-step-forward');
+    await expect(nextLink).toBeVisible();
+    await nextLink.click();
+    await expect(page.locator('h2')).toHaveText('Veterinarians');
+    let rows = page.locator('#vets tbody tr');
+    let count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+
+    const prevLink = page.locator('.fa-step-backward');
+    await expect(prevLink).toBeVisible();
+    await prevLink.click();
+    await expect(page.locator('h2')).toHaveText('Veterinarians');
+    rows = page.locator('#vets tbody tr');
+    count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+  });
+
   test('vet pagination shows page 2 with different vets', async ({ page }) => {
     await page.goto('/vets.html');
     await expect(page.locator('text=pages')).toBeVisible();

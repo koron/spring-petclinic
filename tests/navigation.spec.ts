@@ -49,4 +49,23 @@ test.describe('Navigation', () => {
       await expect(page.getByRole('link', { name: 'Find owners' })).toBeVisible();
     }
   });
+
+  test('active nav link is highlighted on home page', async ({ page }) => {
+    await page.goto('/');
+    const activeLink = page.getByRole('link', { name: 'Home' });
+    await expect(activeLink).toHaveClass(/active/);
+  });
+
+  test('active nav link is highlighted on veterinarians page', async ({ page }) => {
+    await page.goto('/vets.html');
+    const activeLink = page.getByRole('link', { name: 'Veterinarians' });
+    await expect(activeLink).toHaveClass(/active/);
+  });
+
+  test('active nav link is highlighted on find owners page', async ({ page }) => {
+    await page.goto('/owners/find');
+    const activeLink = page.getByRole('link', { name: 'Find owners' });
+    await expect(activeLink).toHaveClass(/active/);
+  });
+
 });

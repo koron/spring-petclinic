@@ -107,6 +107,80 @@ test.describe('Pet CRUD', () => {
     await expect(page.locator('.has-error')).toBeVisible();
   });
 
+  test('case-insensitive duplicate pet name shows validation error', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Case',
+      lastName: `Sensitive${suffix}`,
+      address: '321 Case Ct',
+      city: 'Caseville',
+      telephone: '1212121212',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    const petName = `Max${suffix}`;
+    await addPet(page, ownerId, {
+      name: petName,
+      birthDate: '2019-01-01',
+      type: 'cat',
+    });
+
+    await page.goto(`/owners/${ownerId}/pets/new`);
+    await page.fill('#name', petName.toLowerCase());
+    await page.fill('#birthDate', '2020-01-01');
+    await page.selectOption('#type', 'dog');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
+  test('edit pet keeping same name succeeds', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Keep',
+      lastName: `Name${suffix}`,
+      address: '444 Same St',
+      city: 'Keepville',
+      telephone: '1414141414',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    const petName = `Same${suffix}`;
+    await addPet(page, ownerId, {
+      name: petName,
+      birthDate: '2017-08-15',
+      type: 'dog',
+    });
+
+    await page.click('a:has-text("Edit Pet")');
+    await page.fill('#birthDate', '2018-08-15');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('#success-message');
+    await expect(page.locator('#success-message')).toBeVisible();
+    await expect(page.locator('dd').first()).toContainText(petName);
+  });
+
+  test('pets are listed in alphabetical order', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Alpha',
+      lastName: `Order${suffix}`,
+      address: '777 Order Ave',
+      city: 'Sortville',
+      telephone: '1616161616',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    await addPet(page, ownerId, { name: `Zebra${suffix}`, birthDate: '2020-01-01', type: 'cat' });
+    await addPet(page, ownerId, { name: `Apple${suffix}`, birthDate: '2020-01-01', type: 'dog' });
+    await addPet(page, ownerId, { name: `Mango${suffix}`, birthDate: '2020-01-01', type: 'bird' });
+
+    const petNames = await page.locator('dd').allTextContents();
+    const filtered = petNames.filter(n => n.includes(suffix));
+    expect(filtered[0]).toContain('Apple');
+    expect(filtered[1]).toContain('Mango');
+    expect(filtered[2]).toContain('Zebra');
+  });
+
   test('edit pet updates name and shows success', async ({ page }) => {
     const suffix = uniqueSuffix();
     await createOwner(page, {

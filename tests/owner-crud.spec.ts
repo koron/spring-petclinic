@@ -38,6 +38,53 @@ test.describe('Owner CRUD', () => {
     await expect(page.locator('.has-error')).toBeVisible();
   });
 
+  test('success message auto-hides after 3 seconds', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Auto',
+      lastName: `Hide${suffix}`,
+      address: '555 Timer St',
+      city: 'Timeout',
+      telephone: '5555555555',
+    });
+    await expect(page.locator('#success-message')).toBeVisible();
+    await page.waitForTimeout(3500);
+    await expect(page.locator('#success-message')).toBeHidden();
+  });
+
+  test('create owner with 9-digit telephone shows validation error', async ({ page }) => {
+    await page.goto('/owners/new');
+    await page.fill('#firstName', 'Nine');
+    await page.fill('#lastName', `Digits${uniqueSuffix()}`);
+    await page.fill('#address', '999 Short Ln');
+    await page.fill('#city', 'Nineville');
+    await page.fill('#telephone', '123456789');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
+  test('create owner with 11-digit telephone shows validation error', async ({ page }) => {
+    await page.goto('/owners/new');
+    await page.fill('#firstName', 'Eleven');
+    await page.fill('#lastName', `Digits${uniqueSuffix()}`);
+    await page.fill('#address', '111 Long Rd');
+    await page.fill('#city', 'Elevtown');
+    await page.fill('#telephone', '12345678901');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
+  test('create owner with name exceeding max length shows validation error', async ({ page }) => {
+    await page.goto('/owners/new');
+    await page.fill('#firstName', 'A'.repeat(31));
+    await page.fill('#lastName', `MaxLen${uniqueSuffix()}`);
+    await page.fill('#address', '123 Max St');
+    await page.fill('#city', 'Maxville');
+    await page.fill('#telephone', '1234567890');
+    await page.click('button[type="submit"]');
+    await expect(page.locator('.has-error')).toBeVisible();
+  });
+
   test('edit owner updates fields and shows success message', async ({ page }) => {
     const suffix = uniqueSuffix();
     await createOwner(page, {

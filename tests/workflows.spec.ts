@@ -8,6 +8,12 @@ test.describe('Workflows', () => {
     return d.toISOString().split('T')[0];
   };
 
+  const inDays = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.toISOString().split('T')[0];
+  };
+
   test('full happy path: create owner, add pet, add visit, edit owner, edit pet', async ({ page }) => {
     const suffix = uniqueSuffix();
 
@@ -48,6 +54,63 @@ test.describe('Workflows', () => {
     await page.click('button[type="submit"]');
     await page.waitForSelector('#success-message');
     await expect(page.locator('dd').first()).toContainText(`HappyPetUpdated${suffix}`);
+  });
+
+  test('visits display in chronological order', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Chrono',
+      lastName: `Log${suffix}`,
+      address: '888 Time Blvd',
+      city: 'Orderville',
+      telephone: '1818181818',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+    const petName = `ChronoPet${suffix}`;
+
+    await addPet(page, ownerId, {
+      name: petName,
+      birthDate: '2018-01-01',
+      type: 'cat',
+    });
+
+    const later = inDays(2);
+    const earlier = inDays(1);
+
+    await page.click('a:has-text("Add Visit")');
+    await page.evaluate((date: string) => {
+      const input = document.getElementById('date') as HTMLInputElement;
+      if (input) {
+        input.removeAttribute('min');
+        input.value = date;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }, earlier);
+    await page.fill('#description', 'Second visit');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('#success-message');
+
+    await page.click('a:has-text("Add Visit")');
+    await page.evaluate((date: string) => {
+      const input = document.getElementById('date') as HTMLInputElement;
+      if (input) {
+        input.removeAttribute('min');
+        input.value = date;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }, later);
+    await page.fill('#description', 'First visit');
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('#success-message');
+
+    const descriptions = await page.locator('table.table-condensed tr td:last-child').allTextContents();
+    const dates = await page.locator('table.table-condensed tr td:first-child').allTextContents();
+    expect(dates[0]).toBe(earlier);
+    expect(dates[1]).toBe(later);
+    expect(descriptions[0]).toBe('Second visit');
+    expect(descriptions[1]).toBe('First visit');
   });
 
   test('data persists across page reload', async ({ page }) => {

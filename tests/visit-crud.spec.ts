@@ -8,6 +8,31 @@ test.describe('Visit CRUD', () => {
     return d.toISOString().split('T')[0];
   };
 
+  test('visit form pre-fills with tomorrow date and has min attribute', async ({ page }) => {
+    const suffix = uniqueSuffix();
+    await createOwner(page, {
+      firstName: 'Pre',
+      lastName: `Fill${suffix}`,
+      address: '777 Prefill Ave',
+      city: 'Prefilltown',
+      telephone: '3030303030',
+    });
+    const ownerId = new URL(page.url()).pathname.match(/\/owners\/(\d+)/)![1];
+
+    await addPet(page, ownerId, {
+      name: `PrefillPet${suffix}`,
+      birthDate: '2019-07-04',
+      type: 'bird',
+    });
+
+    await page.click('a:has-text("Add Visit")');
+    const expectedMin = tomorrow();
+    const minAttr = await page.locator('#date').getAttribute('min');
+    expect(minAttr).toBe(expectedMin);
+    const inputValue = await page.locator('#date').inputValue();
+    expect(inputValue).toBe(expectedMin);
+  });
+
   test('add visit to pet shows visit in owner detail with success message', async ({ page }) => {
     const suffix = uniqueSuffix();
     await createOwner(page, {

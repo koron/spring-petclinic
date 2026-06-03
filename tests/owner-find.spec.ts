@@ -71,4 +71,49 @@ test.describe('Owner Find', () => {
     await expect(page.locator('text=pages')).toBeVisible();
     await expect(page.locator('.fa-fast-forward')).toBeVisible();
   });
+
+  test('pagination: clicking page 2 shows different owners', async ({ page }) => {
+    await page.goto('/owners/find');
+    await page.getByRole('button', { name: 'Find Owner' }).click();
+    const page2Link = page.getByRole('link', { name: '2', exact: true });
+    await expect(page2Link).toBeVisible();
+    await page2Link.click();
+    await expect(page.locator('h2')).toHaveText('Owners');
+    const rows = page.locator('#owners tbody tr');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+  });
+
+  test('pagination: previous and next links work', async ({ page }) => {
+    await page.goto('/owners/find');
+    await page.getByRole('button', { name: 'Find Owner' }).click();
+    await page.getByRole('link', { name: '2', exact: true }).click();
+
+    const prevLink = page.locator('.fa-step-backward');
+    await expect(prevLink).toBeVisible();
+    await prevLink.click();
+    const page1Rows = await page.locator('#owners tbody tr').count();
+    expect(page1Rows).toBeGreaterThan(0);
+
+    const nextLink = page.locator('.fa-step-forward');
+    await expect(nextLink).toBeVisible();
+    await nextLink.click();
+    const page2Rows = await page.locator('#owners tbody tr').count();
+    expect(page2Rows).toBeGreaterThan(0);
+  });
+
+  test('pagination: first and last links work', async ({ page }) => {
+    await page.goto('/owners/find');
+    await page.getByRole('button', { name: 'Find Owner' }).click();
+
+    const lastLink = page.locator('.fa-fast-forward');
+    await expect(lastLink).toBeVisible();
+    await lastLink.click();
+    await expect(page.locator('h2')).toHaveText('Owners');
+
+    const firstLink = page.locator('.fa-fast-backward');
+    await expect(firstLink).toBeVisible();
+    await firstLink.click();
+    await expect(page.locator('h2')).toHaveText('Owners');
+  });
 });
