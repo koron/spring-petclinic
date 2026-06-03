@@ -45,10 +45,12 @@ test.describe('ホームページ', () => {
 test.describe('Owner 検索', () => {
   test('全 Owner を一覧表示できる', async ({ page }) => {
     await page.goto('/owners/find');
-    // 空のまま検索 → 全件表示
-    await page.getByRole('button', { name: /find owner/i }).click();
-    // ナビゲーション完了を待つ
-    await page.waitForLoadState('domcontentloaded');
+    // click と同時に URL 遷移を待つ（webkit でのタイミング問題を回避）
+    // /owners/find 以外の /owners* ページへの遷移を待つ
+    await Promise.all([
+      page.waitForURL(/\/owners(?!\/find)/),
+      page.getByRole('button', { name: /find owner/i }).click(),
+    ]);
     // 複数件の場合はリストページ、1件の場合は詳細ページにリダイレクト
     const url = page.url();
     const isListPage = url.includes('/owners') && !url.includes('/owners/find');
