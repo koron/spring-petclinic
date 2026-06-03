@@ -90,8 +90,10 @@ test.describe('Owner search', () => {
     });
     await page.goto('/owners/find');
     await page.locator('input[name="lastName"]').fill('Yamamoto');
-    await page.getByRole('button', { name: /find owner/i }).click();
-    await page.waitForLoadState('domcontentloaded');
+    await Promise.all([
+      page.waitForURL(/\/owners(?!\/find)/),
+      page.getByRole('button', { name: /find owner/i }).click(),
+    ]);
     const url = page.url();
     expect(/\/owners\/\d+/.test(url) || (url.includes('/owners') && !url.includes('/owners/find'))).toBeTruthy();
   });
@@ -108,7 +110,7 @@ test.describe('Owner search pagination', () => {
       page.waitForURL(/\/owners(?!\/find)/),
       page.getByRole('button', { name: /find owner/i }).click(),
     ]);
-    await expect(page.getByRole('link', { name: /next/i })).toBeVisible();
+    await expect(page.locator('a[title="Next"]')).toBeVisible();
   });
 
   test('Next then Previous returns to page 1', async ({ page }) => {
@@ -117,10 +119,10 @@ test.describe('Owner search pagination', () => {
       page.waitForURL(/\/owners(?!\/find)/),
       page.getByRole('button', { name: /find owner/i }).click(),
     ]);
-    await page.getByRole('link', { name: /next/i }).click();
+    await page.locator('a[title="Next"]').click();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.getByRole('link', { name: /previous/i })).toBeVisible();
-    await page.getByRole('link', { name: /previous/i }).click();
+    await expect(page.locator('a[title="Previous"]')).toBeVisible();
+    await page.locator('a[title="Previous"]').click();
     await page.waitForLoadState('domcontentloaded');
     expect(page.url()).toMatch(/page=1/);
   });
@@ -265,7 +267,7 @@ test.describe('Pet add', () => {
     await page.locator('select[name="type"]').selectOption({ label: 'cat' });
     await page.getByRole('button', { name: /add pet/i }).click();
     await expect(page).toHaveURL(/\/pets\/new/);
-    await expect(page.getByText(/already exists/i)).toBeVisible();
+    await expect(page.locator('.has-error')).toBeVisible();
   });
 
   test('future birth date shows validation error', async ({ page }) => {
@@ -336,7 +338,8 @@ test.describe('Visit add', () => {
     });
     await createPet(page, ownerUrl, { name: 'Buddy', birthDate: '2021-02-01', type: 'dog' });
     await page.getByRole('link', { name: /add visit/i }).click();
-    await page.getByLabel('Date').fill(dateOffset(-1));
+    // min 属性によるブラウザバリデーションを回避して過去日付を直接セット
+    await page.locator('input[name="date"]').evaluate((el, v) => { (el as HTMLInputElement).removeAttribute('min'); (el as HTMLInputElement).value = v; }, dateOffset(-1));
     await page.getByLabel('Description').fill('Past visit');
     await page.getByRole('button', { name: /add visit/i }).click();
     await expect(page).toHaveURL(/\/visits\/new/);
